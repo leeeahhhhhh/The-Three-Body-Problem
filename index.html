@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Three-Body Problem — Interactive Physics Slide Deck</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070a10;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .slide {
+      display: none;
+      min-height: calc(100vh - 84px);
+      animation: fadeIn 0.35s ease-out;
+    }
+    .slide.active {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Click-to-reveal step cards */
+    .step-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .step-hidden {
+      opacity: 0.35;
+      filter: blur(4px);
+      user-select: none;
+    }
+    .step-hidden:hover {
+      opacity: 0.6;
+      filter: blur(2px);
+    }
+    .step-visible {
+      opacity: 1;
+      filter: none;
+    }
+    /* Live Edit Mode Styling */
+    body.edit-mode [data-editable] {
+      outline: 1px dashed rgba(251, 191, 36, 0.55);
+      border-radius: 6px;
+      padding: 2px 4px;
+      cursor: text;
+      transition: outline-color 0.2s, background-color 0.2s;
+    }
+    body.edit-mode [data-editable]:hover,
+    body.edit-mode [data-editable]:focus {
+      outline: 2px solid #fbbf24;
+      background-color: rgba(251, 191, 36, 0.08);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="bg-[#070a10] text-slate-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Top Navigation & Running Metaphor Bar -->
+  <header class="sticky top-0 z-30 bg-[#0b0f19]/90 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+      <span data-editable="true" class="mono text-xs sm:text-sm tracking-wider uppercase text-amber-400 font-semibold">
+        Order, Chaos &amp; The Nature of Knowing
+      </span>
+    </div>
+
+    <!-- Slide Dots, Edit Mode & Controls -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button id="editToggleBtn" onclick="toggleEditMode()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-300 text-xs font-medium transition" title="Toggle live text editing on slides">
+        &#9998; Edit Text: OFF
+      </button>
+      <button id="resetTextBtn" onclick="resetSavedEdits()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 text-xs font-medium transition" title="Restore original slide text">
+        Reset Text
+      </button>
+      <button id="prevBtn" onclick="changeSlide(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:pointer-events-none text-xs sm:text-sm font-medium transition">
+        &larr; Prev
+      </button>
+      <div id="slideDots" class="flex items-center gap-1.5"></div>
+      <span id="slideCounter" class="mono text-xs text-slate-400 px-1">1 / 7</span>
+      <button id="nextBtn" onclick="changeSlide(1)" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm transition">
+        Next &rarr;
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-8 py-6">
+
+    <!-- =========================================================
+         TITLE SLIDE (Slide 0)
+    ========================================================== -->
+    <section class="slide active justify-center items-center text-center py-12" data-title="Title">
+      <div class="max-w-3xl mx-auto space-y-6 my-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700/80 text-xs mono text-sky-400">
+          <span data-editable="true">CLASSICAL MECHANICS &bull; ASTROPHYSICS &bull; CHAOS THEORY</span>
+        </div>
+
+        <h1 data-editable="true" class="text-4xl sm:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-white to-amber-300 bg-clip-text text-transparent leading-tight">
+          The Three-Body Problem
+        </h1>
+
+        <p data-editable="true" class="text-lg sm:text-2xl text-slate-300 font-light leading-relaxed">
+          Two bodies make a clockwork universe; add a third, and Newton’s laws give birth to irreducible chaos.
+        </p>
+
+        <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4 text-xs text-slate-400 mono">
+          <span data-editable="true">Based on Z. E. Musielak &amp; B. Quarles, <em>Rep. Prog. Phys.</em> 77 (2014)</span>
+          <span class="hidden sm:inline">&bull;</span>
+          <span data-editable="true">Click cards on each slide to reveal steps</span>
+        </div>
+
+        <div class="pt-6">
+          <button onclick="changeSlide(1)" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold shadow-lg shadow-amber-500/20 transition">
+            Begin the Story &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 1: THE PHENOMENON & DETERMINISTIC CHAOS
+    ========================================================== -->
+    <section class="slide" data-title="The Phenomenon">
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span data-editable="true" class="mono text-xs uppercase tracking-widest text-sky-400">Slide 01 &bull; 1687 – 1890</span>
+            <h2 data-editable="true" class="text-2xl sm:text-4xl font-bold text-white mt-1">The Phenomenon: When Clockwork Breaks</h2>
+          </div>
+          <span class="text-xs text-slate-400 italic">Click each blurred card to reveal</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Step 1 -->
+          <div onclick="revealStep(this)" class="step-card step-visible bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">1. The Core Challenge</span>
+                <span class="text-xs text-slate-500">Established Physics</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Three Masses, Mutual Gravity</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Given the initial positions and velocities of three celestial bodies pulling on each other via Newton's gravity, can we write a closed formula predicting where they will be forever?
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 mono text-xs text-sky-300">
+              m<sub>i</sub> r&#776;<sub>i</sub> = &Sigma;<sub>j&ne;i</sub> G m<sub>i</sub> m<sub>j</sub> (r<sub>j</sub> &minus; r<sub>i</sub>) / |r<sub>j</sub> &minus; r<sub>i</sub>|&sup3;
+              <div class="text-[11px] text-slate-400 mt-1">18 coupled variables &bull; Only 10 conserved integrals</div>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">2. Poincaré (1889–1890)</span>
+                <span class="text-xs text-slate-500">Established Physics</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">The Man Who Found Chaos — And Tried to Hide It</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Henri Poincaré won King Oscar II's prize for studying solar system stability, only to discover a sign error. Fixing it revealed homoclinic tangles: orbits so sensitive that microscopic shifts yield wildly different futures.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-amber-200">
+              <strong>Deterministic Chaos:</strong> Laws are 100% deterministic, yet finite measurement precision makes long-term prediction impossible.
+            </div>
+          </div>
+
+          <!-- Step 3 -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">3. Statistical Escape</span>
+                <span class="text-xs text-slate-500">Established Theory</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Non-Integrability &amp; Flux Statistics</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Because the system is <strong>non-integrable</strong> (Brun's &amp; Poincaré's theorems), physicists replace single-trajectory forecasts with phase-space flux statistics.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-purple-200">
+              <strong>Typical Outcome:</strong> Most bound triple systems eventually disintegrate—ejecting the lightest body while leaving a tight binary behind.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-3 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Metaphor Check: Exact laws do not guarantee foreseeable futures.</span>
+        <button onclick="revealAllCurrent()" class="text-amber-400 hover:underline">Reveal all cards</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 2: SPECIAL SOLUTIONS — ISLANDS OF ORDER
+    ========================================================== -->
+    <section class="slide" data-title="Islands of Order">
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span data-editable="true" class="mono text-xs uppercase tracking-widest text-amber-400">Slide 02 &bull; 1767 – 1993</span>
+            <h2 data-editable="true" class="text-2xl sm:text-4xl font-bold text-white mt-1">Special Solutions: Islands of Order in a Sea of Chaos</h2>
+          </div>
+          <span class="text-xs text-slate-400 italic">Chronological milestones &bull; Click to reveal</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Step 1: Euler & Lagrange -->
+          <div onclick="revealStep(this)" class="step-card step-visible bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">1767 &amp; 1772</span>
+                <span class="text-xs text-slate-500">Exact Analytical</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">The Euler–Lagrange Originals</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                <strong>Euler (1767):</strong> Three masses stay aligned on a rotating straight line.<br/>
+                <strong>Lagrange (1772):</strong> Three masses form an equilateral triangle that rotates and scales while preserving its shape.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-sky-300">
+              For over 200 years, these homographic configurations were the <em>only</em> known exact periodic solutions.
+            </div>
+          </div>
+
+          <!-- Step 2: Sundman -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">1912</span>
+                <span class="text-xs text-slate-500">Analytical Theorem</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Sundman's Convergent Series — The Pyrrhic Victory</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Karl Sundman proved a convergent power series solution exists for all non-zero angular momentum states by regularizing binary collisions.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-rose-200">
+              <strong>Why Pyrrhic?</strong> To achieve astronomical accuracy, Belorizky (1930) showed you would need ~<strong>10<sup>8,000,000</sup></strong> terms—useless in practice!
+            </div>
+          </div>
+
+          <!-- Step 3: Cris Moore Figure-8 -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">1993</span>
+                <span class="text-xs text-slate-500">Numerical + Proven</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Cris Moore's Figure-Eight Orbit</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                After two centuries of drought, physicist Cris Moore (Santa Fe Institute) discovered three equal masses chasing one another endlessly along a single planar figure-eight curve (later proven by Chenciner &amp; Montgomery, 2000).
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-emerald-300">
+              <strong>Try it on the next slide!</strong> Select "Figure-8 (Moore 1993)" in the live simulation.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-3 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Metaphor Check: Symmetry carves fragile islands of order inside an ocean of chaos.</span>
+        <button onclick="revealAllCurrent()" class="text-amber-400 hover:underline">Reveal all cards</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 3: REAL 3-BODY PROBLEMS & LIVE INTERACTIVE LAB
+    ========================================================== -->
+    <section class="slide" data-title="Real Universe & Live Lab">
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <span data-editable="true" class="mono text-xs uppercase tracking-widest text-emerald-400">Slide 03 &bull; 2017 – Present &amp; Interactive Sandbox</span>
+            <h2 data-editable="true" class="text-2xl sm:text-3xl font-bold text-white mt-0.5">Real Three-Body Dynamics &amp; Live Simulation</h2>
+          </div>
+          <span class="text-xs text-slate-400">Adjust parameters below to test stability vs. chaos</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- Left Column: Story Cards (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-4 justify-between">
+            <!-- Card A: Liao & Li 2017 -->
+            <div onclick="revealStep(this)" class="step-card step-visible bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span data-editable="true" class="mono text-xs px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">2017 &bull; Supercomputing</span>
+                <span class="text-[11px] text-slate-400">Established Numerics</span>
+              </div>
+              <h3 data-editable="true" class="text-base font-bold text-white mb-1.5">695 New Periodic Orbit Families</h3>
+              <p data-editable="true" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Using ultra-high-precision arithmetic (Clean Numerical Simulation) on a supercomputer, <strong>Li &amp; Liao (Shanghai, 2017)</strong> uncovered 695 new families of planar periodic three-body orbits—expanding a catalog that held just 3 families for centuries.
+              </p>
+            </div>
+
+            <!-- Card B: LIGO / Virgo Black Holes -->
+            <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span data-editable="true" class="mono text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Astrophysics &bull; LIGO/Virgo</span>
+                <span class="text-[11px] text-amber-300">Active Research / Proposed Channel</span>
+              </div>
+              <h3 data-editable="true" class="text-base font-bold text-white mb-1.5">Forging Binary Black Hole Mergers</h3>
+              <p data-editable="true" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                LIGO and Virgo have detected dozens of merging binary black holes. How do two black holes get close enough to spiral together via gravitational waves? A leading <em>proposed</em> astrophysical channel is <strong>chaotic three-body encounters</strong> in dense globular star clusters, where a third black hole carries away energy and angular momentum.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Interactive HTML5 Simulation (7 cols) -->
+          <div class="lg:col-span-7 bg-[#05070a] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-inner">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="mono text-xs font-semibold text-amber-400">LIVE N-BODY INTEGRATOR (RK4 / SOFTENED NEWTONIAN)</span>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="inline-flex items-center gap-1 text-sky-400"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Body 1</span>
+                <span class="inline-flex items-center gap-1 text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Body 2</span>
+                <span class="inline-flex items-center gap-1 text-purple-400"><span class="w-2 h-2 rounded-full bg-purple-400"></span>Body 3</span>
+              </div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div class="relative w-full h-60 sm:h-72 bg-[#030508] rounded-xl border border-slate-800/90 overflow-hidden">
+              <canvas id="threeBodyCanvas"></canvas>
+            </div>
+
+            <!-- Interactive Controls -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3 text-xs">
+              <!-- Starting Configuration -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <label for="presetSelect" class="block text-slate-400 mb-1 font-medium">1. Configuration</label>
+                <select id="presetSelect" onchange="resetSim()" class="w-full bg-slate-950 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-amber-400">
+                  <option value="fig8">Figure-8 (Moore 1993)</option>
+                  <option value="lagrange">Lagrange Triangle</option>
+                  <option value="chaotic">Chaotic Encounter</option>
+                </select>
+              </div>
+
+              <!-- Body 1 Mass -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <div class="flex justify-between text-slate-400 mb-1">
+                  <span>2. Body 1 Mass</span>
+                  <span id="massVal" class="mono text-sky-400">1.00</span>
+                </div>
+                <input id="massSlider" type="range" min="0.4" max="2.5" step="0.05" value="1.0" oninput="updateParams()" class="w-full accent-sky-400 cursor-pointer" />
+              </div>
+
+              <!-- Gravitational Constant G -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <div class="flex justify-between text-slate-400 mb-1">
+                  <span>3. Gravity (G)</span>
+                  <span id="gVal" class="mono text-amber-400">1.00</span>
+                </div>
+                <input id="gSlider" type="range" min="0.4" max="2.0" step="0.05" value="1.0" oninput="updateParams()" class="w-full accent-amber-400 cursor-pointer" />
+              </div>
+
+              <!-- Body Size -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <div class="flex justify-between text-slate-400 mb-1">
+                  <span>4. Body Size</span>
+                  <span id="sizeVal" class="mono text-purple-400">7 px</span>
+                </div>
+                <input id="sizeSlider" type="range" min="4" max="14" step="1" value="7" oninput="updateParams()" class="w-full accent-purple-400 cursor-pointer" />
+              </div>
+
+              <!-- Initial Randomness -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800">
+                <div class="flex justify-between text-slate-400 mb-1">
+                  <span>5. Randomness</span>
+                  <span id="randVal" class="mono text-rose-400">0.00</span>
+                </div>
+                <input id="randSlider" type="range" min="0" max="0.15" step="0.01" value="0" oninput="updateParams(); resetSim();" class="w-full accent-rose-400 cursor-pointer" />
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 flex items-center justify-center gap-2">
+                <button id="pauseBtn" onclick="togglePause()" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+                  Pause
+                </button>
+                <button onclick="resetSim()" class="flex-1 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-2 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Try adding 0.02 Randomness to the Figure-8 orbit to watch Poincaré's sensitivity in real time!</span>
+        <button onclick="revealAllCurrent()" class="text-amber-400 hover:underline">Reveal all cards</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SLIDE 4: THE DEEP PHYSICS — IRREDUCIBLE UNPREDICTABILITY
+    ========================================================== -->
+    <section class="slide" data-title="The Deep Physics">
+      <div class="space-y-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-800 pb-4">
+          <div>
+            <span data-editable="true" class="mono text-xs uppercase tracking-widest text-purple-400">Slide 04 &bull; Synthesis &amp; Frontiers</span>
+            <h2 data-editable="true" class="text-2xl sm:text-4xl font-bold text-white mt-1">Why the Universe Contains Irreducible Unpredictability</h2>
+          </div>
+          <span class="text-xs text-slate-400 italic">Click each card to connect back to Slide 1</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Step 1: Restricted 3BP & Lagrange Points -->
+          <div onclick="revealStep(this)" class="step-card step-visible bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">1. Restricted 3BP</span>
+                <span class="text-xs text-slate-500">Established Physics</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Lagrange Points: Cosmic Parking Spots</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                When one mass is negligible (e.g., a spacecraft in the Sun–Earth system), five equilibrium points emerge: unstable collinear <strong>L1, L2, L3</strong> (home to JWST at L2) and stable triangular <strong>L4, L5</strong> (where Trojan asteroids gather).
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-sky-300">
+              Order survives where mass ratios create gentle gravitational wells.
+            </div>
+          </div>
+
+          <!-- Step 2: KAM Theorem -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">2. KAM Theorem (1954–63)</span>
+                <span class="text-xs text-slate-500">Established Mathematics</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Order Persisting Inside Chaos</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                Kolmogorov, Arnold, and Moser proved that under small gravitational perturbations, most quasi-periodic orbital tori survive instead of dissolving completely—explaining why our Solar System remains structured over billions of years despite chaotic zones.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-amber-200">
+              Resonant frequencies break into chaotic seas; non-resonant tori endure.
+            </div>
+          </div>
+
+          <!-- Step 3: Chaos & Quantum Mechanics -->
+          <div onclick="revealStep(this)" class="step-card step-hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span data-editable="true" class="mono text-xs px-2.5 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">3. Quantum Frontier</span>
+                <span class="text-xs text-amber-300">Theoretical / Active</span>
+              </div>
+              <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Where Chaos Meets Quantum Mechanics</h3>
+              <p data-editable="true" class="text-sm text-slate-300 leading-relaxed mb-4">
+                The linear Schrödinger equation cannot produce classical exponential divergence directly—yet classical chaos imprints itself onto quantum energy-level statistics (Gutzwiller trace formula) and three-body atomic systems like Helium.
+              </p>
+            </div>
+            <div data-editable="true" class="bg-slate-950/80 rounded-xl p-3 border border-slate-800/80 text-xs text-purple-200">
+              <strong>Full Circle to Slide 1:</strong> From Poincaré's classical tangles to quantum spectra, three-body interactions define the boundary of human predictability.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-3 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Metaphor Check: Order and chaos coexist at every scale of reality.</span>
+        <button onclick="revealAllCurrent()" class="text-amber-400 hover:underline">Reveal all cards</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         FINAL SLIDE: KEY TAKEAWAYS & VERIFIED SOURCES
+    ========================================================== -->
+    <section class="slide" data-title="Takeaways & Sources">
+      <div class="space-y-6">
+        <div class="border-b border-slate-800 pb-4">
+          <span data-editable="true" class="mono text-xs uppercase tracking-widest text-amber-400">Closing Synthesis</span>
+          <h2 data-editable="true" class="text-2xl sm:text-4xl font-bold text-white mt-1">Order, Chaos, and the Nature of Knowing</h2>
+        </div>
+
+        <!-- 3 Key Takeaways -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+            <div class="mono text-2xl font-extrabold text-sky-400 mb-2">01</div>
+            <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Determinism &ne; Predictability</h3>
+            <p data-editable="true" class="text-sm text-slate-300 leading-relaxed">
+              Three gravitating bodies obey exact Newtonian laws, yet non-integrability and extreme sensitivity to initial conditions make universal long-term prediction impossible.
+            </p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+            <div class="mono text-2xl font-extrabold text-amber-400 mb-2">02</div>
+            <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Order Survives in Symmetric Islands</h3>
+            <p data-editable="true" class="text-sm text-slate-300 leading-relaxed">
+              From Euler and Lagrange's 18th-century geometries to Moore's figure-eight and Liao &amp; Li's 695 orbit families, exact periodic order persists inside the chaotic sea.
+            </p>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+            <div class="mono text-2xl font-extrabold text-purple-400 mb-2">03</div>
+            <h3 data-editable="true" class="text-lg font-bold text-white mb-2">Chaos Shapes the Real Cosmos</h3>
+            <p data-editable="true" class="text-sm text-slate-300 leading-relaxed">
+              Three-body dynamics govern Lagrange-point observatories, eject stars from clusters, drive proposed black-hole mergers, and bridge classical and quantum physics.
+            </p>
+          </div>
+        </div>
+
+        <!-- Verified Sources List -->
+        <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 space-y-2">
+          <h4 class="mono text-xs uppercase tracking-wider text-slate-400 font-semibold">Verified Primary &amp; Supporting Sources</h4>
+          <ul data-editable="true" class="mono text-xs text-slate-300 space-y-1.5 leading-relaxed">
+            <li>&bull; <strong>Primary Review:</strong> Z. E. Musielak &amp; B. Quarles, <em>"The three-body problem,"</em> Reports on Progress in Physics <strong>77</strong>, 065901 (2014) [arXiv:1508.02312].</li>
+            <li>&bull; <strong>Historical Foundations:</strong> L. Euler (1767); J.-L. Lagrange (1772); H. Poincaré, <em>Acta Mathematica</em> <strong>13</strong>, 1–270 (1890); K. F. Sundman, <em>Acta Mathematica</em> <strong>36</strong>, 105–179 (1912).</li>
+            <li>&bull; <strong>Modern Periodic Families:</strong> C. Moore, <em>Phys. Rev. Lett.</em> <strong>70</strong>, 3675 (1993); A. Chenciner &amp; R. Montgomery, <em>Ann. Math.</em> <strong>152</strong>, 881 (2000); X. Li &amp; S. Liao, <em>Sci. China Phys. Mech. Astron.</em> <strong>60</strong>, 129511 (2017).</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-6 pt-3 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Takeaways &amp; Verified Literature &bull; Click Next for closing slide</span>
+        <button onclick="changeSlide(1)" class="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold">Next &rarr;</button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         THANK YOU SLIDE (Slide 6)
+    ========================================================== -->
+    <section class="slide justify-center items-center text-center py-12" data-title="Thank You">
+      <div class="max-w-2xl mx-auto space-y-6 my-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-700/80 text-xs mono text-amber-400">
+          <span data-editable="true">END OF PRESENTATION &bull; Q&amp;A</span>
+        </div>
+
+        <h2 data-editable="true" class="text-4xl sm:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-white to-sky-300 bg-clip-text text-transparent leading-tight">
+          Thank You!
+        </h2>
+
+        <p data-editable="true" class="text-base sm:text-xl text-slate-300 font-light leading-relaxed">
+          Questions, discussions, or want to test another orbital configuration in the live simulation?
+        </p>
+
+        <div class="pt-4 flex flex-wrap items-center justify-center gap-4">
+          <button onclick="goToSlide(3)" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 font-semibold text-sm transition">
+            Back to Live Simulation
+          </button>
+          <button onclick="goToSlide(0)" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition">
+            Restart Presentation
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full mt-8 pt-3 border-t border-slate-800/60 flex justify-between items-center text-xs text-slate-400">
+        <span data-editable="true">Order, Chaos, and the Nature of Knowing</span>
+        <span>Slide 7 / 7</span>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================
+    // LIVE SLIDE TEXT EDITING ENGINE (LOCALSTORAGE PERSISTENCE)
+    // =========================================================
+    let isEditMode = false;
+    const STORAGE_KEY = 'three_body_slides_edits_v1';
+    const editableElements = Array.from(document.querySelectorAll('[data-editable="true"]'));
+
+    function loadSavedEdits() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        editableElements.forEach((el, idx) => {
+          if (saved[idx] !== undefined) {
+            el.innerHTML = saved[idx];
+          }
+        });
+      } catch (e) {
+        console.warn('Could not load saved edits:', e);
+      }
+    }
+
+    function saveEdits() {
+      try {
+        const payload = {};
+        editableElements.forEach((el, idx) => {
+          payload[idx] = el.innerHTML;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Could not save edits:', e);
+      }
+    }
+
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      const btn = document.getElementById('editToggleBtn');
+      const resetBtn = document.getElementById('resetTextBtn');
+      document.body.classList.toggle('edit-mode', isEditMode);
+
+      editableElements.forEach(el => {
+        el.contentEditable = isEditMode ? 'true' : 'false';
+      });
+
+      if (isEditMode) {
+        btn.innerHTML = '&#10003; Edit Text: ON';
+        btn.classList.replace('bg-slate-900', 'bg-amber-500');
+        btn.classList.replace('text-amber-300', 'text-slate-950');
+        resetBtn.classList.remove('hidden');
+        revealAllCurrent();
+      } else {
+        btn.innerHTML = '&#9998; Edit Text: OFF';
+        btn.classList.replace('bg-amber-500', 'bg-slate-900');
+        btn.classList.replace('text-slate-950', 'text-amber-300');
+        resetBtn.classList.add('hidden');
+        saveEdits();
+      }
+    }
+
+    function resetSavedEdits() {
+      localStorage.removeItem(STORAGE_KEY);
+      window.location.reload();
+    }
+
+    editableElements.forEach(el => {
+      el.addEventListener('input', saveEdits);
+      el.addEventListener('click', (e) => {
+        if (isEditMode) e.stopPropagation();
+      });
+    });
+
+    // =========================================================
+    // SLIDE NAVIGATION & CLICK-TO-REVEAL ENGINE
+    // =========================================================
+    let currentSlide = 0;
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsContainer = document.getElementById('slideDots');
+    const counterEl = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    function buildDots() {
+      dotsContainer.innerHTML = '';
+      slides.forEach((s, idx) => {
+        const btn = document.createElement('button');
+        btn.title = s.dataset.title || `Slide ${idx + 1}`;
+        btn.className = `h-2.5 rounded-full transition-all ${idx === currentSlide ? 'w-6 bg-amber-400' : 'w-2.5 bg-slate-700 hover:bg-slate-500'}`;
+        btn.onclick = () => goToSlide(idx);
+        dotsContainer.appendChild(btn);
+      });
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      slides[currentSlide].classList.remove('active');
+      currentSlide = index;
+      slides[currentSlide].classList.add('active');
+      counterEl.textContent = `${currentSlide + 1} / ${slides.length}`;
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+      buildDots();
+
+      if (isEditMode) {
+        revealAllCurrent();
+      }
+
+      // Resize canvas cleanly if entering Slide 3 (index 3)
+      if (currentSlide === 3) {
+        resizeCanvas();
+      }
+    }
+
+    function changeSlide(delta) {
+      goToSlide(currentSlide + delta);
+    }
+
+    // Progressive click-to-reveal handler
+    function revealStep(cardEl) {
+      if (isEditMode) return;
+      cardEl.classList.remove('step-hidden');
+      cardEl.classList.add('step-visible');
+      const container = cardEl.parentElement;
+      const cards = Array.from(container.querySelectorAll('.step-card'));
+      const idx = cards.indexOf(cardEl);
+      if (idx >= 0 && idx + 1 < cards.length) {
+        cards[idx + 1].classList.remove('step-hidden');
+        cards[idx + 1].classList.add('step-visible');
+      }
+    }
+
+    function revealAllCurrent() {
+      const activeSlide = slides[currentSlide];
+      activeSlide.querySelectorAll('.step-card').forEach(c => {
+        c.classList.remove('step-hidden');
+        c.classList.add('step-visible');
+      });
+    }
+
+    // Keyboard arrow navigation (disabled while typing inside editable text)
+    document.addEventListener('keydown', (e) => {
+      if (isEditMode || e.target.isContentEditable) return;
+      if (e.key === 'ArrowRight') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    // =========================================================
+    // LIVE HTML5 CANVAS THREE-BODY SIMULATION (RK4 INTEGRATOR)
+    // =========================================================
+    const canvas = document.getElementById('threeBodyCanvas');
+    const ctx = canvas.getContext('2d');
+    let bodies = [];
+    let G = 1.0;
+    let bodyRadius = 7;
+    let isPaused = false;
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function updateParams() {
+      const m1 = parseFloat(document.getElementById('massSlider').value);
+      G = parseFloat(document.getElementById('gSlider').value);
+      bodyRadius = parseInt(document.getElementById('sizeSlider').value, 10);
+      const noise = parseFloat(document.getElementById('randSlider').value);
+
+      document.getElementById('massVal').textContent = m1.toFixed(2);
+      document.getElementById('gVal').textContent = G.toFixed(2);
+      document.getElementById('sizeVal').textContent = `${bodyRadius} px`;
+      document.getElementById('randVal').textContent = noise.toFixed(2);
+
+      if (bodies.length > 0) {
+        bodies[0].m = m1;
+      }
+    }
+
+    function togglePause() {
+      isPaused = !isPaused;
+      document.getElementById('pauseBtn').textContent = isPaused ? 'Resume' : 'Pause';
+    }
+
+    function resetSim() {
+      resizeCanvas();
+      const preset = document.getElementById('presetSelect').value;
+      const m1 = parseFloat(document.getElementById('massSlider').value);
+      const noise = parseFloat(document.getElementById('randSlider').value);
+      G = parseFloat(document.getElementById('gSlider').value);
+      bodyRadius = parseInt(document.getElementById('sizeSlider').value, 10);
+
+      const jitter = () => (Math.random() - 0.5) * 2 * noise;
+
+      if (preset === 'fig8') {
+        // Chenciner-Montgomery / Cris Moore Figure-8 initial conditions
+        bodies = [
+          { x: -0.97000436 + jitter(), y: 0.24308753 + jitter(), vx: 0.466203685, vy: 0.43236573, m: m1, color: '#38bdf8', trail: [] },
+          { x: 0.97000436 + jitter(), y: -0.24308753 + jitter(), vx: 0.466203685, vy: 0.43236573, m: 1.0, color: '#f59e0b', trail: [] },
+          { x: 0 + jitter(), y: 0 + jitter(), vx: -0.93240737, vy: -0.86473146, m: 1.0, color: '#a78bfa', trail: [] }
+        ];
+      } else if (preset === 'lagrange') {
+        // Equilateral triangle rotating configuration
+        const r = 0.85;
+        const v = Math.sqrt(G / (Math.sqrt(3) * r)) * 0.95;
+        bodies = [
+          { x: r + jitter(), y: 0 + jitter(), vx: 0, vy: v, m: m1, color: '#38bdf8', trail: [] },
+          { x: -0.5 * r + jitter(), y: 0.866025 * r + jitter(), vx: -0.866025 * v, vy: -0.5 * v, m: 1.0, color: '#f59e0b', trail: [] },
+          { x: -0.5 * r + jitter(), y: -0.866025 * r + jitter(), vx: 0.866025 * v, vy: -0.5 * v, m: 1.0, color: '#a78bfa', trail: [] }
+        ];
+      } else {
+        // Chaotic three-body cluster encounter
+        bodies = [
+          { x: -0.75 + jitter(), y: 0.22 + jitter(), vx: 0.24, vy: 0.34, m: m1, color: '#38bdf8', trail: [] },
+          { x: 0.62 + jitter(), y: 0.38 + jitter(), vx: -0.28, vy: -0.12, m: 1.1, color: '#f59e0b', trail: [] },
+          { x: 0.12 + jitter(), y: -0.62 + jitter(), vx: 0.04, vy: -0.22, m: 0.9, color: '#a78bfa', trail: [] }
+        ];
+      }
+
+      if (ctx && canvas) {
+        ctx.fillStyle = '#030508';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function computeAccelerations(state) {
+      const softening = 0.035;
+      const acc = state.map(() => ({ ax: 0, ay: 0 }));
+      for (let i = 0; i < state.length; i++) {
+        for (let j = i + 1; j < state.length; j++) {
+          const dx = state[j].x - state[i].x;
+          const dy = state[j].y - state[i].y;
+          const distSq = dx * dx + dy * dy + softening * softening;
+          const invDist3 = 1.0 / (distSq * Math.sqrt(distSq));
+          const fx = G * dx * invDist3;
+          const fy = G * dy * invDist3;
+          acc[i].ax += fx * state[j].m;
+          acc[i].ay += fy * state[j].m;
+          acc[j].ax -= fx * state[i].m;
+          acc[j].ay -= fy * state[i].m;
+        }
+      }
+      return acc;
+    }
+
+    // 4th-Order Runge-Kutta (RK4) integration for high orbital accuracy
+    function stepRK4(dt) {
+      const s0 = bodies.map(b => ({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, m: b.m }));
+      const a0 = computeAccelerations(s0);
+
+      const s1 = s0.map((b, i) => ({
+        x: b.x + b.vx * 0.5 * dt,
+        y: b.y + b.vy * 0.5 * dt,
+        vx: b.vx + a0[i].ax * 0.5 * dt,
+        vy: b.vy + a0[i].ay * 0.5 * dt,
+        m: b.m
+      }));
+      const a1 = computeAccelerations(s1);
+
+      const s2 = s0.map((b, i) => ({
+        x: b.x + s1[i].vx * 0.5 * dt,
+        y: b.y + s1[i].vy * 0.5 * dt,
+        vx: b.vx + a1[i].ax * 0.5 * dt,
+        vy: b.vy + a1[i].ay * 0.5 * dt,
+        m: b.m
+      }));
+      const a2 = computeAccelerations(s2);
+
+      const s3 = s0.map((b, i) => ({
+        x: b.x + s2[i].vx * dt,
+        y: b.y + s2[i].vy * dt,
+        vx: b.vx + a2[i].ax * dt,
+        vy: b.vy + a2[i].ay * dt,
+        m: b.m
+      }));
+      const a3 = computeAccelerations(s3);
+
+      for (let i = 0; i < bodies.length; i++) {
+        bodies[i].x += (dt / 6) * (s0[i].vx + 2 * s1[i].vx + 2 * s2[i].vx + s3[i].vx);
+        bodies[i].y += (dt / 6) * (s0[i].vy + 2 * s1[i].vy + 2 * s2[i].vy + s3[i].vy);
+        bodies[i].vx += (dt / 6) * (a0[i].ax + 2 * a1[i].ax + 2 * a2[i].ax + a3[i].ax);
+        bodies[i].vy += (dt / 6) * (a0[i].ay + 2 * a1[i].ay + 2 * a2[i].ay + a3[i].ay);
+      }
+    }
+
+    function animate() {
+      if (!isPaused && ctx && canvas && canvas.width > 0 && bodies.length > 0) {
+        for (let step = 0; step < 5; step++) {
+          stepRK4(0.0045);
+        }
+
+        ctx.fillStyle = '#030508';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const scale = Math.min(canvas.width, canvas.height) * 0.36;
+
+        bodies.forEach((b, idx) => {
+          const px = cx + b.x * scale;
+          const py = cy + b.y * scale;
+          b.trail.push({ x: px, y: py });
+          if (b.trail.length > 120) b.trail.shift();
+
+          // Draw fading orbit trail
+          if (b.trail.length > 1) {
+            for (let t = 1; t < b.trail.length; t++) {
+              ctx.beginPath();
+              ctx.moveTo(b.trail[t - 1].x, b.trail[t - 1].y);
+              ctx.lineTo(b.trail[t].x, b.trail[t].y);
+              ctx.strokeStyle = b.color;
+              ctx.globalAlpha = (t / b.trail.length) * 0.75;
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1.0;
+          }
+
+          // Draw glowing celestial body
+          const rad = idx === 0 ? bodyRadius * Math.sqrt(b.m) : bodyRadius;
+          ctx.beginPath();
+          ctx.arc(px, py, rad, 0, Math.PI * 2);
+          ctx.fillStyle = b.color;
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+      }
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSavedEdits();
+      goToSlide(0);
+      resetSim();
+      animate();
+    });
+  </script>
+</body>
+</html>
